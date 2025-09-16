@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirm Transaction</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Confirm Your Transaction</h1>
+        <p>Do you approve this transaction?</p>
+        <div id="message-area"></div>
+        <div class="button-group">
+            <button id="yesBtn" class="btn-yes">Yes, Approve</button>
+            <button id="noBtn" class="btn-no">No, Cancel</button>
+        </div>
+        <div class="block-button-container">
+            <button id="blockBtn" class="btn-block">No & Block This Card</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const tx_id = params.get('tx');
+            const messageArea = document.getElementById('message-area');
+
+            if (!tx_id) {
+                messageArea.textContent = 'Error: No transaction ID provided.';
+                messageArea.className = 'error';
+                return;
+            }
+
+            async function sendConfirmation(action) {
+                // IMPORTANT: In a real-world scenario, you might have a different domain.
+                // For this project, we POST back to our running Flask app.
+                const response = await fetch('/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tx_id: tx_id, action: action })
+                });
+
+                const result = await response.json();
+                const buttons = document.querySelectorAll('button');
+                buttons.forEach(btn => btn.disabled = true);
+
+                if (response.ok) {
+                    messageArea.textContent = `Your response '${action}' has been recorded. You can close this window.`;
+                    messageArea.className = 'success';
+                } else {
+                    messageArea.textContent = `Error: ${result.message}`;
+                    messageArea.className = 'error';
+                }
+            }
+
+            document.getElementById('yesBtn').addEventListener('click', () => sendConfirmation('YES'));
+            document.getElementById('noBtn').addEventListener('click', () => sendConfirmation('NO'));
+            document.getElementById('blockBtn').addEventListener('click', () => sendConfirmation('BLOCK'));
+        });
+    </script>
+</body>
+</html>
